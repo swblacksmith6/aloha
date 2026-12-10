@@ -1,0 +1,21 @@
+# Model weights and downloads (tens of GB)
+*.gguf
+*.safetensors
+**/models/*
+!**/models/.gitkeep
+
+# Run output: benchmark results, profiles, server logs, reports (machine telemetry)
+**/logs/*
+!**/logs/.gitkeep
+report_*.html
+nohup.out
+
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+
+# OS / editor / Python junk
+.DS_Store
+__pycache__/
+*.pyc
