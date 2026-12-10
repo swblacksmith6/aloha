@@ -1,0 +1,38 @@
+# Qwen4 35B-A3B on NVIDIA with llama.cpp (CUDA), same flags as the Mac start.sh.
+# Use ./start.sh up|down rather than calling docker compose directly; settings live in .env.
+name: qwen4-llamacpp
+services:
+  qwen4:
+    image: ${LLAMACPP_IMAGE:-ghcr.io/ggml-org/llama.cpp:server-cuda}
+    container_name: qwen4
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8081}:8081"
+    volumes:
+      - ${MODELS_DIR:-./models}:/models:ro
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["${GPU:-0}"]
+              capabilities: [gpu]
+    command: >
+      -m /models/${MODEL_FILE:-Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf}
+      ${VISION_ARGS---mmproj /models/mmproj-F16.gguf}
+      --alias qwen4-35b-a3b
+      -c ${CTX:-65536} -np ${NP:-1} -ngl 99 --jinja -fa on
+      -b ${BATCH:-2048} -ub ${UBATCH:-512}
+      ${SPEC_ARGS---spec-type draft-mtp --spec-draft-n-max 2}
+      --cache-prompt --checkpoint-min-step ${CKPT_STEP:-1024} --ctx-checkpoints ${CKPT_N:-16} --cache-ram ${CACHE_RAM:-8192}
+      --temp 0.7 --top-p 0.8 --top-k 20 --min-p 0 --presence-penalty 1.5
+      --metrics
+      --api-key ${API_KEY:?set API_KEY in .env (see .env.example)}
+      --host 0.0.0.0 --port 8081
+      ${EXTRA_ARGS:-}
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8081/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 180s
